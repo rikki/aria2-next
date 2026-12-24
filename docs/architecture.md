@@ -84,9 +84,12 @@ worker is one libcurl transfer that owns `[position, end)` of the file.
    and Content-Range must match the request. A mismatching single response is
    retried. A 206 without Content-Range is placed when its Content-Length
    leaves one answer (the whole tail of an open request, or exactly the
-   bounded range); one that cannot be placed counts as ignoring ranges. A changed representation restarts a task-owned file from
+   bounded range); one that cannot be placed counts as ignoring ranges.
+   "bytes N-/TOTAL", which some servers send for an open range, is placed at
+   N. A changed representation restarts a task-owned file from
    zero and fails a foreign file without modifying it. A server that ignores
-   ranges gets one connection from offset zero. Mirrors keep their own
+   ranges gets one connection from offset zero; when that connection has to
+   start over, progress starts over with it. Mirrors keep their own
    validators (each mirror's ETag differs); a mirror that ignores ranges or
    changes the file is dropped while another mirror remains. `getServers`
    reports where redirects lead as `currentUri`.
@@ -152,7 +155,8 @@ under a mutex that the task polls.
 3. With `media-pause-after-probe` the task pauses with
    `media.state=awaiting-selection` once tracks are known; a client chooses
    tracks with `changeOption` and unpauses it.
-4. `aria2.finishMedia` ends a live recording after its current segment;
+4. `aria2.finishMedia` ends a live recording after its current segment, or
+   publishes the segments of a failed one;
    `aria2.retryMedia` requeues a failed task, keeping its segments.
 
 ## ED2K
